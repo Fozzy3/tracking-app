@@ -512,6 +512,10 @@ details.info .inner td:first-child{width:34%;padding-right:14px;color:var(--ink)
     <div id="english"></div>
   </section>
   <section class="sec">
+    <div class="sechead"><h2>Tesis</h2><span class="count" id="tesCount"></span></div>
+    <div id="thesis"></div>
+  </section>
+  <section class="sec">
     <div class="sechead"><h2>Circuito AM</h2><span class="count" id="amCount"></span></div>
     <div id="circuit"></div>
   </section>
@@ -604,7 +608,8 @@ const KEY   = 'sistema-carlos-v4';
 
 /* El plan va cifrado en reposo (AES-GCM). Estas quedan vacías hasta que
    se desbloquea: así el repo y el hosting nunca ven el contenido en claro. */
-let GYM, RUN, SWIM, CIRCUIT, BLOCKS, ENG_TASKS, ENG_BLOCKS, ENG_PHASES, ENG_THEMES, HABITS, SECTIONS;
+let GYM, RUN, SWIM, CIRCUIT, BLOCKS, ENG_TASKS, ENG_BLOCKS, ENG_PHASES, ENG_THEMES, HABITS, SECTIONS,
+    TES_TASKS, TES_DAYS, TES_BLOCKS;
 
 const engPhase = wk => wk<=8 ? 1 : wk<=16 ? 2 : 3;
 const engDay   = (dow,wk) => ENG_PHASES[engPhase(wk)][dow] || ['anki'];
@@ -632,7 +637,8 @@ async function decryptPlan(key){
 }
 
 function applyPlan(p){
-  ({GYM,RUN,SWIM,CIRCUIT,BLOCKS,ENG_TASKS,ENG_BLOCKS,ENG_PHASES,ENG_THEMES,HABITS,SECTIONS} = p);
+  ({GYM,RUN,SWIM,CIRCUIT,BLOCKS,ENG_TASKS,ENG_BLOCKS,ENG_PHASES,ENG_THEMES,HABITS,SECTIONS,
+    TES_TASKS,TES_DAYS,TES_BLOCKS} = p);
 }
 
 /* ============================================================
@@ -659,14 +665,16 @@ function advanceWeeks(s, mon){
   if(!s.monday){ s.monday = mon; return true; }
   const n = Math.round((Date.parse(mon) - Date.parse(s.monday)) / (7*DAY_MS));
   if(n <= 0) return false;
-  const eng = s.eng || {}, start = Date.parse(s.monday+'T00:00:00Z');
+  const start = Date.parse(s.monday+'T00:00:00Z');
+  /* Días de la semana w con al menos una tarea marcada en el registro reg. */
+  const days = (reg, w) => [0,1,2,3,4,5,6].filter(d=>{
+    const rec = (reg||{})[new Date(start + (w*7+d)*DAY_MS).toISOString().slice(0,10)];
+    return rec && Object.values(rec).some(Boolean);
+  }).length;
+  /* La tesis sigue la misma regla que el inglés, con su propio registro. */
   for(let w=0; w<n; w++){
-    let days = 0;
-    for(let d=0; d<7; d++){
-      const rec = eng[new Date(start + (w*7+d)*DAY_MS).toISOString().slice(0,10)];
-      if(rec && Object.values(rec).some(Boolean)) days++;
-    }
-    if(days >= 3) s.engWeek = Math.min(999, s.engWeek + 1);
+    if(days(s.eng, w) >= 3) s.engWeek = Math.min(999, s.engWeek + 1);
+    if(days(s.tes, w) >= 3) s.tesWeek = Math.min(999, (s.tesWeek||1) + 1);
   }
   s.week = Math.min(999, s.week + n);
   s.monday = mon;
@@ -874,7 +882,7 @@ function runCoach(hist, wk){
 }
 /*LOGIC_END*/
 
-const DEFAULTS = () => ({ week:1, engWeek:1, monday:null, log:{}, weights:{}, habits:{}, eng:{},
+const DEFAULTS = () => ({ week:1, engWeek:1, tesWeek:1, monday:null, log:{}, weights:{}, habits:{}, eng:{}, tes:{},
                           notes:[], chartLift:null, chartView:null, tab:'hoy', mig:0 });
 let S = DEFAULTS();
 let viewDay = bogota().getUTCDay();
@@ -889,8 +897,9 @@ function sanitize(raw){
   const s = Object.assign(DEFAULTS(), raw);
   s.week = Math.min(999, Math.max(1, Math.floor(+s.week) || 1));
   s.engWeek = Math.min(999, Math.max(1, Math.floor(+s.engWeek) || 1));
+  s.tesWeek = Math.min(999, Math.max(1, Math.floor(+s.tesWeek) || 1));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(s.monday)) s.monday = null;
-  ['log','weights','habits','eng'].forEach(k=>{
+  ['log','weights','habits','eng','tes'].forEach(k=>{
     if(!s[k] || typeof s[k]!=='object' || Array.isArray(s[k])) s[k]={};
   });
   /* Las notas son texto libre del usuario y se pintan con innerHTML: se acotan
@@ -969,7 +978,8 @@ const Store = {
   /* Registros por fecha real: la del día que se mira en Hoy, dentro de la semana
      en curso. Así se puede marcar un día que ya pasó; los futuros no se marcan. */
   habits(){ const d=viewISO(); return S.habits[d] = S.habits[d] || {}; },
-  eng(){    const d=viewISO(); return S.eng[d]    = S.eng[d]    || {}; }
+  eng(){    const d=viewISO(); return S.eng[d]    = S.eng[d]    || {}; },
+  tes(){    const d=viewISO(); return S.tes[d]    = S.tes[d]    || {}; }
 };
 
 /* ============================================================
@@ -1247,6 +1257,40 @@ View.english = function(){
     : 'plan del día \u00b7 aún no llega';
   if(isToday) $('english').querySelectorAll('.subtask').forEach(el=>{
     const go=()=>{ const r=Store.eng(); r[el.dataset.e]=!r[el.dataset.e]; Store.save(); render(); };
+    el.onclick=go;
+    el.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); go(); } };
+  });
+};
+
+/* Tesis · 30 min diarios. Mismo esquema que el inglés: tareas por día de la semana,
+   foco por bloque de semanas y registro por fecha real. {A} y {B} son los dos
+   textos del bloque; la semana solo avanza con 3 días o más (advanceWeeks). */
+View.thesis = function(){
+  /* Un plan cifrado sin la tesis (anterior al 10-dic-2026) no muestra la tarjeta. */
+  if(!TES_BLOCKS){ $('thesis').closest('section').hidden=true; return; }
+  const rec = Store.tes(), blk = TES_BLOCKS.find(x=>S.tesWeek<=x.max);
+  /* Un bloque puede traer sus propios días (el arranque); si no, los de siempre. */
+  const tasks = (blk.days || TES_DAYS)[viewDay] || [], isToday = !viewFuture();
+  const fill = s => s.replace('{A}', blk.a).replace('{B}', blk.b);
+  const mins = tasks.reduce((a,t)=>a+TES_TASKS[t].m,0);
+  let h='<div class="card eng'+(isToday?'':' readonly')+'"><div class="head"><div class="ttl">'
+    +'<strong>'+blk.n+'</strong><span>Semana '+S.tesWeek+' \u00b7 '+blk.a+' y '+blk.b+'</span></div>'
+    +'<div class="dur">'+mins+' min</div></div><div class="body">';
+  tasks.forEach(t=>{
+    const on=!!rec[t], T=TES_TASKS[t];
+    const cuerpo = '<span class="lbl"><b>'+fill(T.n)+'</b><em>'+fill(T.s)+'</em></span>'
+      +'<span class="min">'+T.m+"'"+'</span></div>';
+    h+= isToday
+      ? '<div class="subtask" data-t="'+t+'" aria-pressed="'+on+'" role="button" tabindex="0">'
+        +'<span class="box">'+(on?CHECK:'')+'</span>'+cuerpo
+      : '<div class="subtask"><span class="box" aria-hidden="true"></span>'+cuerpo;
+  });
+  h+='<p class="note"><b>Al cerrar el bloque debes poder:</b> '+blk.g+'</p></div></div>';
+  $('thesis').innerHTML=h;
+  const doneN = tasks.filter(t=>rec[t]).length;
+  $('tesCount').textContent = isToday ? doneN+'/'+tasks.length+' hechas' : 'plan del día \u00b7 aún no llega';
+  if(isToday) $('thesis').querySelectorAll('.subtask').forEach(el=>{
+    const go=()=>{ const r=Store.tes(); r[el.dataset.t]=!r[el.dataset.t]; Store.save(); render(); };
     el.onclick=go;
     el.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); go(); } };
   });
@@ -1742,7 +1786,7 @@ const TABS = ['hoy','semana','datos','plan'];
 let activeTab = 'hoy';
 
 function render(){
-  View.header(); View.sessions(); View.english(); View.circuit();
+  View.header(); View.sessions(); View.english(); View.thesis(); View.circuit();
   View.habits(); View.week(); View.notes(); View.plan();
   /* Las 6 gráficas sólo se recalculan cuando la pestaña Datos está a la vista. */
   if(activeTab==='datos'){ View.charts(); chartsDirty=false; }

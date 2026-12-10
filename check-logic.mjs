@@ -41,6 +41,14 @@ advanceWeeks(bare, '2026-11-23');
 assert.deepEqual([bare.week, bare.engWeek], [2, 1]);
 assert.equal(advanceWeeks(s, '2026-11-30'), false);           // reloj atrás: no retrocede
 assert.equal(s.week, 16);
+// La tesis usa la misma regla de 3 días, con su propio registro y su propia semana.
+const t = { week: 1, engWeek: 1, tesWeek: 1, monday: '2026-12-07', eng: {},
+            tes: { '2026-12-07': { readA: true }, '2026-12-09': { noteA: true }, '2026-12-13': { quiz: true },
+                   '2026-12-15': { readA: true }, '2026-12-16': { noteA: false } } };   // semana 2: un solo día real
+advanceWeeks(t, '2026-12-14');
+assert.deepEqual([t.week, t.engWeek, t.tesWeek], [2, 1, 2]);
+advanceWeeks(t, '2026-12-21');
+assert.deepEqual([t.week, t.engWeek, t.tesWeek], [3, 1, 2]);
 
 // Fase de natación: se reproduce el registro en orden y sube una fase cada vez que
 // el máximo seguido llega a la meta de la fase actual. Solo cuentan semanas anteriores.
