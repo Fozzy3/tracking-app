@@ -35,12 +35,12 @@ jobs:
       # cifrarlo, esto corta el despliegue antes de publicarlo.
       - name: Verificar que el plan no viaje en claro
         run: |
-          if grep -rlE 'Carlos, Bogot|Fulbright|testosterona' --include='*.html' --include='*.json' . ; then
+          if grep -rlE 'Carlos, Bogot|Fulbright|testosterona' --include='*.html' --include='*.json' --include='*.js' --include='*.css' . ; then
             echo "::error::Hay contenido personal sin cifrar. Se aborta el despliegue."
             exit 1
           fi
-          grep -q "const PLAN_ENC='.\{100,\}'" index.html \
-            || { echo "::error::index.html no trae el plan cifrado (PLAN_ENC vacio)."; exit 1; }
+          grep -q "const PLAN_ENC='.\{100,\}'" js/core/plan.js \
+            || { echo "::error::js/core/plan.js no trae el plan cifrado (PLAN_ENC vacio)."; exit 1; }
           echo "OK: el plan va cifrado."
 
       - name: Setup Pages

@@ -1,17 +1,11 @@
-/* Verifica la lógica pura de index.html (bloque LOGIC): lunes de la semana en
-   Bogotá, avance automático de semanas, tope de reps de un esquema y la
-   migración de registros del gym al split Torso A / Pierna / Torso B.
-   Uso: node check-logic.mjs */
-import { readFileSync } from 'node:fs';
+/* Lógica pura de la app: lunes de la semana en Bogotá, avance automático de
+   semanas, tope de reps, migraciones del registro, entrenador y peso.
+   Uso: node --test */
 import assert from 'node:assert/strict';
-
-const html = readFileSync(new URL('index.html', import.meta.url), 'utf8');
-const m = html.match(/\/\*LOGIC_START\*\/([\s\S]*?)\/\*LOGIC_END\*\//);
-if (!m) { console.error('FALLO: no hay bloque LOGIC en index.html'); process.exit(1); }
-const { mondayISO, dowISO, advanceWeeks, repTop, REMAP_LIFTS, remapLifts, setsOf, e1rm, liftTrend, weightVerdict, swimStage,
-        parseReps, entries, liftHistory, coachLift, swimCoach, runCoach, moveLift } =
-  new Function(m[1] + '; return {mondayISO, dowISO, advanceWeeks, repTop, REMAP_LIFTS, remapLifts, setsOf, e1rm, liftTrend, weightVerdict, swimStage, parseReps, entries, liftHistory, coachLift, swimCoach, runCoach, moveLift};')();
-
+import { mondayISO, dowISO } from '../js/core/time.js';
+import { advanceWeeks } from '../js/core/state.js';
+import { repTop, REMAP_LIFTS, remapLifts, setsOf, e1rm, liftTrend, weightVerdict, swimStage,
+         parseReps, entries, liftHistory, coachLift, swimCoach, runCoach, moveLift } from '../js/training/coach.js';
 // Lunes de la semana, en hora de Bogotá (UTC-5).
 assert.equal(mondayISO(Date.parse('2026-11-19T17:00:00Z')), '2026-11-16');   // jueves mediodía
 assert.equal(mondayISO(Date.parse('2026-11-23T04:30:00Z')), '2026-11-16');   // domingo 23:30
@@ -224,4 +218,3 @@ assert.deepEqual(ML.w10d3.lifts, { 'x-a': { kg: '120', reps: '36' }, b: { kg: '5
 assert.deepEqual(ML.w15d3.lifts, { a: { kg: '25', reps: '40' } });
 assert.equal(liftHistory(ML, 'a', 16, 3).length, 1);
 
-console.log('OK: entrenador (pesas, natación, trote), lunes, fecha del día, avance de semanas, fase de natación, tope de reps, migración, fuerza estimada y peso.');
