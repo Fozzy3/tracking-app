@@ -11,6 +11,9 @@ El contenido del plan viaja **cifrado** (AES-GCM, clave derivada con PBKDF2-SHA2
 Los registros del día a día (peso, hábitos, minutos de inglés) se guardan solo en
 `localStorage` del dispositivo: nunca salen del teléfono ni tocan el servidor.
 
+`index.html` lleva una política de seguridad (CSP): solo corre código de este sitio y
+solo se habla con este sitio.
+
 ## Editar el plan
 
 ```sh
