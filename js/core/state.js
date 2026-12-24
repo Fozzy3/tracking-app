@@ -33,7 +33,7 @@ export const DEFAULTS = () => ({ week:1, engWeek:1, tesWeek:1, monday:null, log:
                           notes:[], chartLift:null, chartView:null, tab:'hoy', mig:0 });
 export let S = DEFAULTS();
 export let viewDay = bogota().getUTCDay();
-let canSave = true;
+export let canSave = true;
 export const viewISO = () => dowISO(mondayISO(), viewDay);
 export const viewFuture = () => viewISO() > dayISO();
 export let chartsDirty = true;   // Store.save() es el único punto de mutación
@@ -102,6 +102,7 @@ export const Store = {
     if(!canSave) return;
     try{
       localStorage.setItem(KEY, JSON.stringify(S));
+      document.dispatchEvent(new Event('guardado'));   // la nube escucha
       $('status').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit',timeZone:'America/Bogota'});
     }catch(e){ canSave=false; Store.warn(); }
   },

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- GitHub Pages no deja poner cabeceras: la política va aquí. Solo corre código propio y
-     solo se habla con este sitio. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+     solo se habla con este sitio y con la API de GitHub (la copia en la nube). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1218">
@@ -37,6 +37,11 @@
   <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M4.5 19.5h15"/></symbol>
   <symbol id="i-movil" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.5"/><path d="M11 17.8h2"/></symbol>
   <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v4.5M13.8 11v4.5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.5 1.03A4 4 0 0 1 17.5 18.5z"/></symbol>
+  <symbol id="i-cloud-ok" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.5 1.03A4 4 0 0 1 17.5 18.5z"/><path d="m9.3 13.8 2 2 3.5-3.6"/></symbol>
+  <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.5 1.03A4 4 0 0 1 17.5 18.5z"/><path d="M12 16.3v-4.5M9.9 13.7l2.1-2.1 2.1 2.1"/></symbol>
+  <symbol id="i-cloud-alert" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.5 1.03A4 4 0 0 1 17.5 18.5z"/><path d="M12 10.8v2.7M12 16h.01"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M9.5 6.2a6 6 0 0 1 8.5 4.36 4 4 0 0 1 2.2 6.3M17 18.5H7a4.5 4.5 0 0 1-.5-8.97c.1-.4.2-.8.4-1.1M4 4l16 16"/></symbol>
 </svg>
 <div class="wrap">
 <div class="warnbar" id="warnbar" role="status"></div>
@@ -53,7 +58,8 @@
 <main>
 <div id="tab-hoy" role="tabpanel" aria-labelledby="tb-hoy">
   <section class="sec">
-    <div class="sechead"><h2 id="todayLabel">Hoy</h2><span class="count" id="sesCount"></span></div>
+    <div class="sechead"><h2 id="todayLabel">Hoy</h2><span class="count" id="sesCount"></span>
+      <button type="button" class="cloud off" id="cloudBtn" aria-haspopup="dialog" aria-label="Copia en la nube"></button></div>
     <div id="sessions"></div>
   </section>
   <section class="sec" id="bwHoy" hidden>
@@ -101,6 +107,7 @@
     <details class="menu" id="menu">
       <summary aria-label="Más opciones"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-puntos"/></svg></summary>
       <div class="menu-body">
+        <button type="button" id="nubeMenu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud"/></svg><span>Copia en la nube</span></button>
         <button type="button" id="exportBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bajar"/></svg><span>Descargar copia</span></button>
         <button type="button" id="importBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-subir"/></svg><span>Restaurar archivo</span></button>
         <button type="button" id="installBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-movil"/></svg><span>Instalar app</span></button>
@@ -116,6 +123,34 @@
 
 <input type="file" id="fileIn" accept="application/json" style="display:none">
 </div>
+
+<dialog class="sheet" id="nube" aria-labelledby="nubeT">
+  <div class="sheet-h"><h2 id="nubeT">Copia en la nube</h2>
+    <button type="button" id="nubeX" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <p id="nubeMsg" role="status"></p>
+  <form id="nubeForm">
+    <label>Repo privado de GitHub
+      <input id="nubeRepo" required placeholder="usuario/repo" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+    <label>Token de ese repo
+      <input type="password" id="nubeTok" required autocomplete="off"></label>
+    <label>Tu frase de acceso
+      <input type="password" id="nubePass" required autocomplete="current-password"></label>
+    <p class="hint">La copia sube cifrada con tu frase. El token se queda en este teléfono.</p>
+    <button class="go" id="nubeGo">Conectar</button>
+  </form>
+  <div class="sheet-b" id="nubePick" hidden>
+    <button type="button" class="go" id="nubeGet">Traer la copia a este teléfono</button>
+    <button type="button" id="nubePut"><span>Reemplazarla con lo de este teléfono</span></button>
+  </div>
+  <div class="sheet-b" id="nubeOn" hidden>
+    <div id="nubeHist" hidden>
+      <label>Versiones guardadas <select id="nubeVer"></select></label>
+      <button type="button" id="nubeOld"><span>Volver a esa versión</span></button>
+    </div>
+  </div>
+  <p class="err" id="nubeErr" role="alert"></p>
+  <button type="button" class="quiet" id="nubeOff" hidden><span>Desconectar este teléfono</span></button>
+</dialog>
 
 <div class="lock" id="lock">
   <div class="lock-box">

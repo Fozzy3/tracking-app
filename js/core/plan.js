@@ -12,14 +12,14 @@ const PLAN_ENC='AZLHc4KJmytgn8ONbibyUEfwvOxpWeh6b1mPiZI5G7R749irq8JedUyvzZc037XU
 const KEY_CACHE = 'sistema-key';
 const ITER = 600000;
 
-const b64d = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
-const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+export const b64d = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+export const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 
-async function deriveKey(pass, salt){
+export async function deriveKey(pass, salt, uses=['decrypt']){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass),
     'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'},
-    base, {name:'AES-GCM', length:256}, true, ['decrypt']);
+    base, {name:'AES-GCM', length:256}, true, uses);
 }
 
 /* AES-GCM autentica: si la frase está mal, decrypt lanza en vez de devolver basura. */

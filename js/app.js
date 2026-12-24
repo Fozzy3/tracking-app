@@ -5,6 +5,8 @@ import { $, twice } from './core/ui.js';
 import { bogota, dayISO, mondayISO } from './core/time.js';
 import { english } from './english/view.js';
 import { circuit } from './circuit/view.js';
+import { disconnect } from './cloud/sync.js';
+import { initCloud } from './cloud/view.js';
 import { planTab } from './reference/view.js';
 import { charts } from './stats/view.js';
 import { thesis } from './thesis/view.js';
@@ -83,18 +85,21 @@ $('installBtn').onclick=async()=>{
 
 /* Si el evento llega después de que el usuario tocó el botón, el aviso ya no aplica. */
 window.addEventListener('beforeinstallprompt', ()=>{ $('warnbar').style.display='none'; });
+/* Reemplaza el registro por una copia, de archivo o de la nube. Lanza si no tiene esa forma. */
+export function loadCopy(raw){
+  setS(sanitize(raw));
+  migrar();   // una copia vieja trae el registro de antes de la corrección
+  advanceWeeks(S, mondayISO());
+  setViewDay(bogota().getUTCDay());
+  Store.save(); render(); show(S.tab||'hoy');
+  $('status').textContent='Copia restaurada';
+}
 $('fileIn').onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
   const r=new FileReader();
   r.onload=()=>{
-    try{
-      setS(sanitize(JSON.parse(r.result)));
-      migrar();   // una copia vieja trae el registro de antes de la corrección
-      advanceWeeks(S, mondayISO());
-      setViewDay(bogota().getUTCDay());
-      Store.save(); render(); show(S.tab||'hoy');
-      $('status').textContent='Copia restaurada';
-    }catch(err){ $('status').textContent='Ese archivo no es una copia válida'; }
+    try{ loadCopy(JSON.parse(r.result)); }
+    catch(err){ $('status').textContent='Ese archivo no es una copia válida'; }
   };
   r.readAsText(f);
   e.target.value='';   // permite reimportar el mismo archivo
@@ -103,6 +108,7 @@ $('menu').querySelectorAll('button').forEach(b=>{
   if(b.id!=='resetBtn') b.addEventListener('click',()=>{ $('menu').open=false; });
 });
 twice($('resetBtn'), 'Confirmar borrado', ()=>{
+  disconnect();   // el borrado es de este teléfono: la copia de la nube no se toca
   setS(DEFAULTS());
   setViewDay(bogota().getUTCDay());
   Store.save(); render(); show('semana');
@@ -125,7 +131,9 @@ window.addEventListener('pageshow', newDay);
 
 export function boot(){
   $('lock').style.display='none';
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist();   // que el navegador no borre los registros por espacio
   Store.load();
+  initCloud();
   if(advanceWeeks(S, mondayISO())) Store.save();
   renderedDay = dayISO();
   render();
