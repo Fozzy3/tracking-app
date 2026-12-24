@@ -1,13 +1,13 @@
 import { render, show } from '../app.js';
-import { BLOCKS, isDone, plan } from '../core/plan.js';
-import { S, Store, setViewDay, viewDay } from '../core/state.js';
+import { BLOCKS, isDone, plan, vacOn } from '../core/plan.js';
+import { S, Store, setViewDay, viewDay, viewISO } from '../core/state.js';
 import { bogota, dayISO } from '../core/time.js';
 import { $, CHECK, CHEV, DAYS, SHORT, cap, esc, fecha, ico } from '../core/ui.js';
 import { coachLift, entries, isDeload, lb, liftHistory, parseReps, runCoach, swimCoach, weightVerdict } from './coach.js';
 
 export function header(){
   /* Ciclos de 6 semanas que se repiten: 5 de progresión y 1 de descarga. */
-  const b = BLOCKS[(S.week-1) % BLOCKS.length];
+  const b = vacOn(viewISO()) || BLOCKS[(S.week-1) % BLOCKS.length];
   $('bibNum').textContent   = S.week;
   $('blockName').textContent = b.n;
   $('blockDesc').textContent = b.d;

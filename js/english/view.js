@@ -1,6 +1,6 @@
 import { render } from '../app.js';
-import { ENG_BLOCKS, ENG_PHASES, ENG_TASKS, ENG_THEMES } from '../core/plan.js';
-import { S, Store, viewDay, viewFuture } from '../core/state.js';
+import { ENG_BLOCKS, ENG_PHASES, ENG_TASKS, ENG_THEMES, vacOn } from '../core/plan.js';
+import { S, Store, viewDay, viewFuture, viewISO } from '../core/state.js';
 import { $, CHECK, copyText } from '../core/ui.js';
 
 const engPhase = wk => wk<=8 ? 1 : wk<=16 ? 2 : 3;
@@ -29,6 +29,8 @@ export const engPrompt = (blk, th) =>
 
 export let themeOpen=false;   // render() reconstruye la tarjeta: se recuerda si el tema estaba abierto
 export function english(){
+  const v = vacOn(viewISO());
+  $('english').closest('section').hidden = !!v && !v.eng.includes(viewDay);
   const rec = Store.eng(), tasks = engDay(viewDay, S.engWeek);
   const blk = ENG_BLOCKS.find(x=>S.engWeek<=x.max);
   const th  = ENG_THEMES[(S.engWeek-1) % ENG_THEMES.length];

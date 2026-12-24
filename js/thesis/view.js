@@ -1,6 +1,6 @@
 import { render } from '../app.js';
-import { TES_BLOCKS, TES_DAYS, TES_TASKS } from '../core/plan.js';
-import { S, Store, viewDay, viewFuture } from '../core/state.js';
+import { TES_BLOCKS, TES_DAYS, TES_TASKS, vacOn } from '../core/plan.js';
+import { S, Store, viewDay, viewFuture, viewISO } from '../core/state.js';
 import { $, CHECK } from '../core/ui.js';
 
 /* Tesis · 30 min diarios. Mismo esquema que el inglés: tareas por día de la semana,
@@ -10,8 +10,11 @@ export function thesis(){
   /* Un plan cifrado sin la tesis (anterior al 10-dic-2026) no muestra la tarjeta. */
   if(!TES_BLOCKS){ $('thesis').closest('section').hidden=true; return; }
   const rec = Store.tes(), blk = TES_BLOCKS.find(x=>S.tesWeek<=x.max);
-  /* Un bloque puede traer sus propios días (el arranque); si no, los de siempre. */
-  const tasks = (blk.days || TES_DAYS)[viewDay] || [], isToday = !viewFuture();
+  /* Un bloque puede traer sus propios días (el arranque); si no, los de siempre.
+     En vacaciones son cuatro días, y los demás la tarjeta no sale. */
+  const v = vacOn(viewISO()), days = v ? blk.vac || v.tes : blk.days || TES_DAYS;
+  const tasks = days[viewDay] || [], isToday = !viewFuture();
+  $('thesis').closest('section').hidden = !!v && !tasks.length;
   const fill = s => s.replace('{A}', blk.a).replace('{B}', blk.b);
   const mins = tasks.reduce((a,t)=>a+TES_TASKS[t].m,0);
   let h='<div class="card eng'+(isToday?'':' readonly')+'"><div class="head"><div class="ttl">'

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { mondayISO, dowISO } from '../js/core/time.js';
 import { advanceWeeks } from '../js/core/state.js';
+import { vacOn } from '../js/core/plan.js';
 import { repTop, REMAP_LIFTS, remapLifts, setsOf, e1rm, liftTrend, weightVerdict, swimStage,
          parseReps, entries, liftHistory, coachLift, swimCoach, runCoach, moveLift } from '../js/training/coach.js';
 // Lunes de la semana, en hora de Bogotá (UTC-5).
@@ -16,6 +17,12 @@ assert.equal(dowISO('2026-11-16', 1), '2026-11-16');   // lunes
 assert.equal(dowISO('2026-11-16', 5), '2026-11-20');   // viernes
 assert.equal(dowISO('2026-11-16', 0), '2026-11-22');   // domingo cierra la semana
 assert.equal(dowISO('2026-12-28', 0), '2027-01-03');   // cruza de año
+
+// Vacaciones: los dos extremos cuentan; fuera de las fechas, o sin ellas en el plan, rutina normal.
+const VC = { from: '2026-12-28', to: '2027-01-10' };
+assert.deepEqual(['2026-12-27', '2026-12-28', '2027-01-01', '2027-01-10', '2027-01-11'].map(d => !!vacOn(d, VC)),
+  [false, true, true, true, false]);
+assert.equal(vacOn('2026-12-28'), null);
 
 // Avance de semanas: la primera vez solo ancla; después suma semanas enteras.
 // El inglés solo pasa de semana si esa semana tuvo 3 días o más con alguna tarea.

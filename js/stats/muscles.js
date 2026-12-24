@@ -1,4 +1,4 @@
-import { plan } from '../core/plan.js';
+import { routine } from '../core/plan.js';
 import { S } from '../core/state.js';
 import { $, DAYS, esc } from '../core/ui.js';
 
@@ -87,7 +87,7 @@ export const fmtSets=v=>(Math.round(v*10)/10+'').replace('.',',');
 export function muscleWeek(){
   const vol={}, det={};
   [1,2,3,4,5,6,0].forEach(dow=>{
-    plan(dow,S.week).filter(s=>s.k==='gym').forEach(s=>{
+    routine(dow,S.week).filter(s=>s.k==='gym').forEach(s=>{
       (s.ex||[]).forEach(([n,d])=>{
         const mm=MUSCLE_MAP[n];
         if(!mm){ console.warn('Ejercicio sin músculos asignados:',n); return; }
