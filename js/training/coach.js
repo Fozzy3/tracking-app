@@ -101,7 +101,11 @@ export function entries(log, wk, dow, pick){
   }).filter(x => x && x.o < end).sort((a,b) => a.o - b.o);
 }
 export const RIR = { '0': 0, '1-2': 1.5, '3+': 3 };
+/* Cada sexta semana es de descarga: medias series a propósito. No entra al historial
+   de pesas; si no, el entrenador la lee como fallo y manda bajar todo. */
+export const isDeload = w => w % 6 === 0;
 export const liftHistory = (log, key, wk, dow) => entries(log, wk, dow, l => l.lifts && l.lifts[key])
+  .filter(({w}) => !isDeload(w))
   .map(({w, v}) => ({ w, kg: +v.kg, ...parseReps(v.reps), rir: RIR[v.rir] ?? null }))
   .filter(h => h.kg > 0 && h.tot > 0);
 
@@ -128,7 +132,7 @@ export function coachLift(hist, d, deload, wk){
     why:'3 o más en reserva. Se va la fatiga acumulada; la semana que viene retomas donde ibas.' };
   if(!top) return { t:'hold', kg, head:'= '+lb(kg), why:'repite y suma reps.' };
   if(wk - L.w >= 3) return { t:'hold', kg, reps:Math.min(L.tot, top), head:'= '+lb(kg)+' · retoma '+Math.min(L.tot, top),
-    why:'llevas '+(wk - L.w)+' semanas sin hacerlo: mismo peso y las mismas reps de la última vez antes de volver a subir.' };
+    why:'llevas '+(wk - L.w)+' semanas sin una sesión completa: mismo peso y las mismas reps de la última vez antes de volver a subir.' };
   if(L.tot >= top){ const up = kg + (L.tot >= top + n ? 2 : 1)*st;
     return { t:'up', kg:up, head:'↑ Sube a '+lb(up)+near,
       why:(L.tot >= top + n ? 'te pasaste del tope ('+L.tot+'/'+top+'): dos escalones.' : 'llenaste el rango ('+L.tot+'/'+top+').')
@@ -136,6 +140,8 @@ export function coachLift(hist, d, deload, wk){
   if(r >= 3 && L.tot >= floor) return { t:'up', kg:kg+st, head:'↑ Sube a '+lb(kg+st)+near,
     why:'te sobraban 3 o más reps: el peso se quedó corto aunque no llenaste el rango.' };
   if(L.tot < floor){
+    if(L.sets && L.sets.length < n && L.tot >= lo*L.sets.length) return { t:'hold', kg, reps:floor, head:'= '+lb(kg)+' · busca '+floor,
+      why:'hiciste '+L.sets.length+' de '+n+' series y todas dieron el rango: no es el peso, completa las que faltan.' };
     const prev = hist[hist.length-2];
     if(r >= 3) return { t:'hold', kg, reps:floor, head:'= '+lb(kg)+' · busca '+floor,
       why:'hiciste '+L.tot+' (piso '+floor+') pero te sobraban 3+: no es el peso, lleva cada serie a 1–2 en reserva.' };

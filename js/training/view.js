@@ -3,7 +3,7 @@ import { BLOCKS, isDone, plan } from '../core/plan.js';
 import { S, Store, setViewDay, viewDay } from '../core/state.js';
 import { bogota, dayISO } from '../core/time.js';
 import { $, CHECK, CHEV, DAYS, SHORT, cap, esc, fecha, ico } from '../core/ui.js';
-import { coachLift, entries, lb, liftHistory, parseReps, runCoach, swimCoach, weightVerdict } from './coach.js';
+import { coachLift, entries, isDeload, lb, liftHistory, parseReps, runCoach, swimCoach, weightVerdict } from './coach.js';
 
 export function header(){
   /* Ciclos de 6 semanas que se repiten: 5 de progresión y 1 de descarga. */
@@ -45,7 +45,7 @@ export function sessions(){
          La clave interna sigue llamándose "kg" para no romper los registros ya
          guardados en localStorage: es solo el nombre del campo, no la unidad. */
       h+='<div class="body"><div class="ex hdr"><span></span><span class="hd">lb</span><span class="hd">reps</span></div>';
-      const deload = (S.week-1) % BLOCKS.length === BLOCKS.length-1;
+      const deload = isDeload(S.week);
       s.ex.forEach((e,i)=>{
         const key=s.id+'-'+i, v=log.lifts[key]||{kg:'',reps:''}, p=lastLift(key);
         const pv=p ? parseReps(p.reps) : null, open=openEx.has(key);

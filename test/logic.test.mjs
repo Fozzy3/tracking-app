@@ -191,6 +191,15 @@ assert.equal(c.t, 'swap');
 // Semana de descarga: mismo peso, mitad de series.
 c = coachLift(H([24, 40]), D, true);
 assert.equal(c.t, 'deload'); assert.equal(c.kg, 24); assert.match(c.head, /2 series/);
+// La descarga (cada sexta semana) no entra al historial: 16 reps ahí son medias series, no un fallo.
+const DL = { w17d1: { lifts: { k: { kg: '24', reps: '34' } } }, w18d1: { lifts: { k: { kg: '24', reps: '16' } } } };
+assert.deepEqual(liftHistory(DL, 'k', 19, 1).map(h => h.w), [17]);
+c = coachLift(liftHistory(DL, 'k', 19, 1), D, false, 19);
+assert.equal(c.t, 'hold'); assert.equal(c.kg, 24); assert.equal(c.reps, 36);
+// Faltó una serie pero cada una llegó al piso: no es el peso, completa las series.
+c = coachLift(H([50, 24, 0, [8, 8, 8]]), D);
+assert.equal(c.t, 'hold'); assert.equal(c.kg, 50); assert.equal(c.reps, 32); assert.match(c.why, /3 de 4 series/);
+assert.equal(coachLift(H([50, 18, 0, [6, 6, 6]]), D).t, 'down');   // series cortas de verdad: baja
 
 // Natación: primero baja el descanso (libre → 30 → 20 → 15), después alarga el tramo; +10 % de volumen.
 const PH = { goal: 100, vol: 900 };
