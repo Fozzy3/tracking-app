@@ -1,7 +1,7 @@
 import { render } from '../app.js';
 import { TES_BLOCKS, TES_DAYS, TES_TASKS, vacOn } from '../core/plan.js';
 import { S, Store, viewDay, viewFuture, viewISO } from '../core/state.js';
-import { $, CHECK } from '../core/ui.js';
+import { $, CHECK, icon } from '../core/ui.js';
 
 /* Tesis · 30 min diarios. Mismo esquema que el inglés: tareas por día de la semana,
    foco por bloque de semanas y registro por fecha real. {A} y {B} son los dos
@@ -18,7 +18,7 @@ export function thesis(){
   const fill = s => s.replace('{A}', blk.a).replace('{B}', blk.b);
   const mins = tasks.reduce((a,t)=>a+TES_TASKS[t].m,0);
   let h='<div class="card eng'+(isToday?'':' readonly')+'"><div class="head"><div class="ttl">'
-    +'<strong>'+blk.n+'</strong><span>Semana '+S.tesWeek+' \u00b7 '+blk.a+' y '+blk.b+'</span></div>'
+    +'<strong>'+icon('tes')+blk.n+'</strong><span>Semana '+S.tesWeek+' \u00b7 '+blk.a+' y '+blk.b+'</span></div>'
     +'<div class="dur">'+mins+' min</div></div><div class="body">';
   tasks.forEach(t=>{
     const on=!!rec[t], T=TES_TASKS[t];

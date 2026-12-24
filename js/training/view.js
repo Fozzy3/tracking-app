@@ -2,7 +2,7 @@ import { render, show } from '../app.js';
 import { BLOCKS, isDone, plan, vacOn } from '../core/plan.js';
 import { S, Store, setViewDay, viewDay, viewISO } from '../core/state.js';
 import { bogota, dayISO } from '../core/time.js';
-import { $, CHECK, CHEV, DAYS, SHORT, cap, esc, fecha, ico } from '../core/ui.js';
+import { $, CHECK, CHEV, DAYS, SHORT, cap, esc, fecha, ico, icon } from '../core/ui.js';
 import { coachLift, entries, isDeload, lb, liftHistory, parseReps, runCoach, swimCoach, weightVerdict } from './coach.js';
 
 export function header(){
@@ -33,12 +33,13 @@ export function sessions(){
     ? real.filter(s=>log.done[s.id]).length+'/'+real.length+' hechas' : 'Descanso'; };
   count();
   list.forEach(s=>{
-    const done=isDone(log,s);
+    /* El descanso no se marca: sin casilla y sin tachar. */
+    const rest=s.k==='rest', done=!rest && isDone(log,s);
     const c=document.createElement('div');
     c.className='card '+s.k+(done?' done':'');
-    let h='<div class="head"><button type="button" class="tick" aria-pressed="'+done+'" aria-label="Marcar '+s.name+'">'
-      +(done?CHECK:'')+'</button><div class="ttl"><strong>'+s.name+'</strong><span>'+s.sub+'</span></div>'
-      +'<div class="dur">'+s.dur+'</div></div>';
+    let h='<div class="head">'+(rest?'':'<button type="button" class="tick" aria-pressed="'+done+'" aria-label="Marcar '+s.name+'">'
+      +(done?CHECK:'')+'</button>')+'<div class="ttl"><strong>'+icon(s.k)+s.name+'</strong><span>'+s.sub+'</span></div>'
+      +(rest?'':'<div class="dur">'+s.dur+'</div>')+'</div>';
 
     if(s.ex){
       /* Las cargas se anotan en libras (los discos del gimnasio vienen en lb).
@@ -102,7 +103,7 @@ export function sessions(){
         +'</div></div>';
     }
     c.innerHTML=h;
-    c.querySelector('.tick').onclick=()=>{ if(s.k==='rest') return; log.done[s.id]=!log.done[s.id]; Store.save(); render(); };
+    if(!rest) c.querySelector('.tick').onclick=()=>{ log.done[s.id]=!log.done[s.id]; Store.save(); render(); };
     /* Anotar algo en la sesión la da por hecha. Se pinta en sitio, sin render():
        reconstruir mataba el input al saltar de kg a reps. */
     const autoDone = v=>{
@@ -155,13 +156,15 @@ export function lastLift(key){
 export function week(){
   const wk=$('week'); wk.innerHTML='';
   [1,2,3,4,5,6,0].forEach(d=>{
-    const el=document.createElement('div');
+    const el=document.createElement('button');
+    el.type='button';
     el.className='day'+(d===viewDay?' today':'');
     const dd=S.log['w'+S.week+'d'+d]||{};
-    /* El pip de inglés se quitó: se registraba por fecha real, no por día del
-       plan, así que nunca se encendía y enseñaba a ignorar los pips. */
-    const pips = plan(d,S.week).map(s=>'<span class="pip '+s.k+(isDone({done:dd.done||{}},s)?'':' off')+'"></span>').join('');
-    el.innerHTML='<div class="day-l">'+SHORT[d]+'</div><div class="pips">'+pips+'</div>';
+    /* Color de la disciplina = hecho; gris = pendiente. */
+    const hoy = plan(d,S.week).map(s=>({s, ok:s.k!=='rest' && isDone({done:dd.done||{}},s)}));
+    el.setAttribute('aria-label', DAYS[d]+': '+hoy.map(x=>x.s.name+(x.ok?', hecho':'')).join('; '));
+    if(d===viewDay) el.setAttribute('aria-current','date');
+    el.innerHTML='<span class="day-l">'+SHORT[d]+'</span>'+hoy.map(x=>icon(x.s.k, x.ok?'on '+x.s.k:'')).join('');
     el.onclick=()=>{ setViewDay(d); render(); show('hoy'); };
     wk.appendChild(el);
   });
@@ -196,7 +199,7 @@ export function notes(){
   list.innerHTML = n
     ? S.notes.map((o,i)=>'<div class="rnote"><div><b>Semana '+o.w+' · '+fecha(o.d)+'</b>'
         +'<p>'+esc(o.t)+'</p></div>'
-        +'<button type="button" data-n="'+i+'" aria-label="Borrar nota">×</button></div>')
+        +'<button type="button" data-n="'+i+'" aria-label="Borrar nota">'+icon('x')+'</button></div>')
         .reverse().join('')
     : '<p class="empty">Aquí anotas qué te sirvió y qué no. Es lo que se usa después para corregir la rutina.</p>';
 

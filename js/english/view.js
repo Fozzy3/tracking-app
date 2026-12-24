@@ -1,7 +1,7 @@
 import { render } from '../app.js';
 import { ENG_BLOCKS, ENG_PHASES, ENG_TASKS, ENG_THEMES, vacOn } from '../core/plan.js';
 import { S, Store, viewDay, viewFuture, viewISO } from '../core/state.js';
-import { $, CHECK, copyText } from '../core/ui.js';
+import { $, CHECK, copyText, icon } from '../core/ui.js';
 
 const engPhase = wk => wk<=8 ? 1 : wk<=16 ? 2 : 3;
 const engDay   = (dow,wk) => ENG_PHASES[engPhase(wk)][dow] || ['anki'];
@@ -41,7 +41,7 @@ export function english(){
   /* El inglés se registra por fecha real. Un día futuro solo se consulta:
      se marca como tal en vez de fingir que responde. */
   let h='<div class="card eng'+(isToday?'':' readonly')+'"><div class="head"><div class="ttl">'
-    +'<strong>'+blk.lvl+' \u00b7 '+blk.n+'</strong><span>Semana '+S.engWeek+' \u00b7 tema: '+th.t+'</span></div>'
+    +'<strong>'+icon('eng')+blk.lvl+' \u00b7 '+blk.n+'</strong><span>Semana '+S.engWeek+' \u00b7 tema: '+th.t+'</span></div>'
     +'<div class="dur">'+mins+' min</div></div><div class="body">';
   tasks.forEach(t=>{
     const on=!!rec[t], T=ENG_TASKS[t];

@@ -1,7 +1,7 @@
 /* Arranque: pestañas, menú, candado del plan y repintado. Cada vista vive en su área. */
 import { unlock, unlockCached } from './core/plan.js';
 import { DEFAULTS, S, Store, advanceWeeks, chartsDirty, migrar, sanitize, setChartsDirty, setS, setViewDay } from './core/state.js';
-import { $ } from './core/ui.js';
+import { $, twice } from './core/ui.js';
 import { bogota, dayISO, mondayISO } from './core/time.js';
 import { english } from './english/view.js';
 import { circuit } from './circuit/view.js';
@@ -102,18 +102,11 @@ $('fileIn').onchange=e=>{
 $('menu').querySelectorAll('button').forEach(b=>{
   if(b.id!=='resetBtn') b.addEventListener('click',()=>{ $('menu').open=false; });
 });
-$('resetBtn').onclick=()=>{
-  const b=$('resetBtn');
-  if(b.dataset.armed!=='1'){
-    b.dataset.armed='1'; b.textContent='Confirmar borrado'; b.classList.add('armed');
-    setTimeout(()=>{ b.dataset.armed='0'; b.textContent='Borrar todo'; b.classList.remove('armed'); },4000);
-    return;
-  }
+twice($('resetBtn'), 'Confirmar borrado', ()=>{
   setS(DEFAULTS());
   setViewDay(bogota().getUTCDay());
-  b.dataset.armed='0'; b.textContent='Borrar todo'; b.classList.remove('armed');
   Store.save(); render(); show('semana');
-};
+});
 
 /* La app es una PWA que se queda abierta en segundo plano durante días, y
    render() solo corría al arrancar o al tocar algo. Sin esto, al volver al día

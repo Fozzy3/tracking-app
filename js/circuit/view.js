@@ -2,7 +2,7 @@ import { render } from '../app.js';
 import { CIRCUIT, vacOn } from '../core/plan.js';
 import { S, Store, viewDay, viewFuture, viewISO } from '../core/state.js';
 import { DAY_MS, dayISO } from '../core/time.js';
-import { $, CHECK } from '../core/ui.js';
+import { $, CHECK, icon } from '../core/ui.js';
 
 /* Único hábito con casilla desde el 10-dic-2026: Sol y Dormir casi nunca se
    marcaban. Se registra por fecha real en habits.am; la racha cuenta mañanas
@@ -24,7 +24,7 @@ export function circuit(){
     '<div class="card am'+(on?' done':'')+'"><div class="head">'
     +'<button type="button" class="tick" aria-pressed="'+on+'" aria-label="Marcar Circuito AM"'+(fut?' disabled':'')+'>'
     +(on?CHECK:'')+'</button>'
-    +'<div class="ttl"><strong>'+C.name+'</strong><span>'+C.sub+'</span></div>'
+    +'<div class="ttl"><strong>'+icon('am')+C.name+'</strong><span>'+C.sub+'</span></div>'
     +'<div class="dur">'+C.dur+'</div></div>'
     + (on ? '' : '<div class="body">'
       + C.ex.map(e=>'<div class="subtask"><span class="lbl"><b>'+e[0]+'</b><em>'+e[1]+'</em></span></div>').join('')

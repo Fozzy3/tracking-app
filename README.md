@@ -28,7 +28,7 @@ Eso vuelve a cifrar e inyecta el resultado en `js/core/plan.js`.
 Módulos ES nativos, sin build. Cada carpeta es un área de la app:
 
 ```
-index.html        solo el marcado
+index.html        solo el marcado, los iconos y la CSP
 css/app.css
 js/app.js         arranque: pestañas, menú, candado, render()
 js/core/          fechas de Bogotá, estado y migraciones, plan cifrado, utilidades de UI

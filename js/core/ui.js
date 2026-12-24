@@ -13,6 +13,17 @@ ICO.reset = ICO.down;
 export const ico  = t => '<svg class="i" viewBox="0 0 12 12" aria-hidden="true">'+(ICO[t]||ICO.hold)+'</svg>';
 export const CHECK = '<svg class="ck" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-6"/></svg>';
 export const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>';
+/* Iconos de la app: viven una sola vez en index.html como <symbol id="i-…">. */
+export const icon = (n, cls='') => '<svg class="ic'+(cls ? ' '+cls : '')+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
+/* Botón que borra o reemplaza: el primer toque pregunta y el segundo lo hace. */
+export function twice(b, ask, run){
+  const t = b.querySelector('span') || b, label = t.textContent; let timer = 0;
+  const off = ()=>{ clearTimeout(timer); timer = 0; t.textContent = label; b.classList.remove('armed'); };
+  b.onclick = ()=>{
+    if(timer){ off(); run(b); return; }
+    t.textContent = ask; b.classList.add('armed'); timer = setTimeout(off, 4000);
+  };
+}
 export const cap  = t => t.charAt(0).toUpperCase()+t.slice(1);
 
 /* Copia al portapapeles y avisa en el mismo botón. Sin la API (file:, http)
